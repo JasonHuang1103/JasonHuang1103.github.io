@@ -21,7 +21,7 @@ export type Publication = {
   authors: string[];
   venue: string;
   year: number;
-  kind: "Conference" | "Journal" | "Workshop" | "Preprint";
+  kind: "Conference" | "Journal" | "Workshop" | "Preprint" | "Under Review";
   links?: Link[];
 };
 
@@ -40,6 +40,5 @@ export type Profile = {
   affiliation: string;
   location?: string;
   about: string;
-  highlights: string[];
   links: Link[];
 };

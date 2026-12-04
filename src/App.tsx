@@ -14,7 +14,7 @@ const sections = [
 
 const formatAuthors = (authors: string[], highlight: string) =>
   authors.map((author, index) => {
-    const isHighlight = author === highlight;
+    const isHighlight = author.replace(/\*$/, "") === highlight;
     const separator = index < authors.length - 1 ? ", " : "";
 
     return (
@@ -25,21 +25,13 @@ const formatAuthors = (authors: string[], highlight: string) =>
     );
   });
 
-const groupByYear = (items: Publication[]) => {
-  const grouped = new Map<number, Publication[]>();
-
-  items.forEach((pub) => {
-    const yearGroup = grouped.get(pub.year) ?? [];
-    yearGroup.push(pub);
-    grouped.set(pub.year, yearGroup);
-  });
-
-  return Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
-};
+const formatVenue = (pub: Publication) =>
+  pub.kind === "Under Review"
+    ? `Under review at ${pub.venue}`
+    : `${pub.venue}${pub.kind === "Preprint" ? "," : ""} ${pub.year}`;
 
 export default function App() {
   const [activeSection, setActiveSection] = useState("home");
-  const [filter, setFilter] = useState<"All" | Publication["kind"]>("All");
   const [emailCopied, setEmailCopied] = useState(false);
 
   useEffect(() => {
@@ -64,22 +56,9 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  const kinds = useMemo(() => {
-    const set = new Set(publications.map((pub) => pub.kind));
-    return ["All", ...Array.from(set)] as const;
-  }, []);
-
-  const filteredPublications = useMemo(
-    () =>
-      filter === "All"
-        ? publications
-        : publications.filter((pub) => pub.kind === filter),
-    [filter]
-  );
-
-  const groupedPublications = useMemo(
-    () => groupByYear(filteredPublications),
-    [filteredPublications]
+  const sortedPublications = useMemo(
+    () => [...publications].sort((a, b) => b.year - a.year),
+    []
   );
 
   const emailLink = useMemo(
@@ -134,7 +113,7 @@ export default function App() {
               <p className="hero-tagline">{profile.tagline}</p>
               <p className="hero-affiliation">
                 {profile.affiliation}
-                {profile.location ? ` - ${profile.location}` : ""}
+                {profile.location ? ` · ${profile.location}` : ""}
               </p>
             </div>
             <div className="hero-portrait">
@@ -166,84 +145,50 @@ export default function App() {
               </a>
             ))}
           </div>
-          <div className="about-card">
-            <h2>About</h2>
+          <div className="about">
             <p>{profile.about}</p>
-          </div>
-          <div className="pill-row">
-            {profile.highlights.map((highlight) => (
-              <span key={highlight} className="pill">
-                {highlight}
-              </span>
-            ))}
           </div>
         </section>
 
         <section className="section" id="publications">
-          <div className="section-header">
-            <div>
-              <p className="section-kicker">Selected Work</p>
-              <h2>Publications</h2>
-            </div>
-            <div className="filters">
-              {kinds.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className={kind === filter ? "filter active" : "filter"}
-                  onClick={() => setFilter(kind)}
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="publication-groups">
-            {groupedPublications.map(([year, items]) => (
-              <div key={year} className="year-block">
-                <span className="year">{year}</span>
-                <div className="card-grid">
-                  {items.map((pub) => (
-                    <article key={pub.title} className="card">
-                      <div className="card-meta">
-                        <span className="tag">{pub.kind}</span>
-                        <span className="venue">
-                          {pub.venue} • {pub.year}
-                        </span>
-                      </div>
-                      <h3>{pub.title}</h3>
-                      <p className="authors">
-                        {formatAuthors(pub.authors, profile.name)}
-                      </p>
-                      <div className="link-row">
-                        {pub.links?.map((link) => (
-                          <a key={link.label} href={link.href}>
-                            {link.label}
-                          </a>
-                        ))}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
+          <h2>Publications</h2>
+          <ul className="pub-list">
+            {sortedPublications.map((pub) => (
+              <li key={pub.title} className="pub">
+                <h3>{pub.title}</h3>
+                <p className="authors">
+                  {formatAuthors(pub.authors, "Pohao Huang")}
+                  {pub.authors.some((author) => author.endsWith("*"))
+                    ? " (*equal contribution)"
+                    : ""}
+                </p>
+                <p className="venue">{formatVenue(pub)}</p>
+                {pub.links?.length ? (
+                  <div className="link-row">
+                    {pub.links.map((link) => (
+                      <a key={link.label} href={link.href}>
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section className="section" id="projects">
-          <div className="section-header">
-            <div>
-              <p className="section-kicker">Systems + Demos</p>
-              <h2>{projectsBlock.title}</h2>
-            </div>
-          </div>
+          <h2>{projectsBlock.title}</h2>
 
           {projectsBlock.sections.map((section) => (
             <div key={section.title} className="legacy-block">
-              <a className="legacy-header" href={section.href}>
-                {section.title}
-              </a>
+              {section.href ? (
+                <a className="legacy-header" href={section.href}>
+                  {section.title}
+                </a>
+              ) : (
+                <span className="legacy-header">{section.title}</span>
+              )}
               <div className="legacy-links">
                 {section.links.map((link) => (
                   <a key={link.href} href={link.href}>
